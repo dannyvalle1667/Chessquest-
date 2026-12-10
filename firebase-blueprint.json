@@ -1,0 +1,155 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Learner profile, XP, streak, and ChessQuest settings for an authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "xp": { "type": "integer" },
+        "streakDays": { "type": "integer" },
+        "puzzlesSolved": { "type": "integer" },
+        "lessonsCompleted": { "type": "integer" },
+        "aiWins": { "type": "integer" },
+        "aiGamesPlayed": { "type": "integer" },
+        "currentTier": {
+          "type": "string",
+          "enum": ["NOVICE", "EXPLORER", "TACTICIAN", "STRATEGIST", "MASTER"]
+        },
+        "boardTheme": {
+          "type": "string",
+          "enum": ["WOOD", "EMERALD", "SKY", "ROYAL"]
+        },
+        "soundHintsEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "displayName", "xp", "streakDays",
+        "puzzlesSolved", "lessonsCompleted", "aiWins", "aiGamesPlayed",
+        "currentTier", "boardTheme", "soundHintsEnabled",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "LessonProgress": {
+      "title": "LessonProgress",
+      "description": "Completion and star rating for a single ChessQuest interactive lesson.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "lessonId": { "type": "string" },
+        "stars": { "type": "integer" },
+        "completed": { "type": "boolean" },
+        "bestAttempts": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "lessonId", "stars", "completed", "bestAttempts",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "PuzzleProgress": {
+      "title": "PuzzleProgress",
+      "description": "Completion and star rating for a tactical chess puzzle.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "puzzleId": { "type": "string" },
+        "solved": { "type": "boolean" },
+        "stars": { "type": "integer" },
+        "attempts": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "puzzleId", "solved", "stars", "attempts",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "MatchRecord": {
+      "title": "MatchRecord",
+      "description": "Completed practice match against a ChessQuest AI bot.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "botId": { "type": "string" },
+        "botName": { "type": "string" },
+        "botRating": { "type": "integer" },
+        "playerColor": { "type": "string", "enum": ["WHITE", "BLACK"] },
+        "outcome": { "type": "string", "enum": ["WIN", "LOSS", "DRAW"] },
+        "moveCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "botId", "botName", "botRating",
+        "playerColor", "outcome", "moveCount", "createdAt"
+      ]
+    },
+    "DailyCompletion": {
+      "title": "DailyCompletion",
+      "description": "Completion record for a daily scenario challenge keyed by date.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "scenarioId": { "type": "string" },
+        "level": { "type": "integer" },
+        "movesRequired": { "type": "integer" },
+        "stars": { "type": "integer" },
+        "solved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "dateKey", "scenarioId", "level", "movesRequired",
+        "stars", "solved", "createdAt", "updatedAt"
+      ]
+    },
+    "GateProgress": {
+      "title": "GateProgress",
+      "description": "Completion record for level advancement AI graduation matches.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "gateId": { "type": "string" },
+        "level": { "type": "integer" },
+        "passed": { "type": "boolean" },
+        "botId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "gateId", "level", "passed", "botId",
+        "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user ChessQuest learner profile and aggregated stats."
+    },
+    "/users/{userId}/lessonProgress/{lessonId}": {
+      "schema": { "$ref": "#/entities/LessonProgress" },
+      "description": "Per-user interactive lesson completion records."
+    },
+    "/users/{userId}/puzzleProgress/{puzzleId}": {
+      "schema": { "$ref": "#/entities/PuzzleProgress" },
+      "description": "Per-user tactical puzzle completion records."
+    },
+    "/users/{userId}/matchHistory/{matchId}": {
+      "schema": { "$ref": "#/entities/MatchRecord" },
+      "description": "Per-user completed AI practice match history."
+    },
+    "/users/{userId}/dailyCompletions/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailyCompletion" },
+      "description": "Per-user daily scenario challenge completion records."
+    },
+    "/users/{userId}/gateProgress/{gateId}": {
+      "schema": { "$ref": "#/entities/GateProgress" },
+      "description": "Per-user level graduation AI match completion records."
+    }
+  }
+}

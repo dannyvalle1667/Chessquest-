@@ -1,0 +1,6 @@
+{
+  "name": "ChessQuest",
+  "description": "An interactive step-by-step chess learning adventure with lessons, tactical puzzles, and AI matches for beginners to advanced players.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,285 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Deny all access by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidTier(tier) {
+      return tier is string && tier in ['NOVICE', 'EXPLORER', 'TACTICIAN', 'STRATEGIST', 'MASTER'];
+    }
+
+    function isValidBoardTheme(theme) {
+      return theme is string && theme in ['WOOD', 'EMERALD', 'SKY', 'ROYAL'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.xp is int && data.xp >= 0 && data.xp <= 1000000 &&
+             data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 10000 &&
+             data.puzzlesSolved is int && data.puzzlesSolved >= 0 && data.puzzlesSolved <= 100000 &&
+             data.lessonsCompleted is int && data.lessonsCompleted >= 0 && data.lessonsCompleted <= 1000 &&
+             data.aiWins is int && data.aiWins >= 0 && data.aiWins <= 100000 &&
+             data.aiGamesPlayed is int && data.aiGamesPlayed >= 0 && data.aiGamesPlayed <= 100000 &&
+             isValidTier(data.currentTier) &&
+             isValidBoardTheme(data.boardTheme) &&
+             data.soundHintsEnabled is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLessonProgress(data, userId, lessonId) {
+      return data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.lessonId is string && data.lessonId == lessonId && isValidId(data.lessonId) &&
+             data.stars is int && data.stars >= 0 && data.stars <= 3 &&
+             data.completed is bool &&
+             data.bestAttempts is int && data.bestAttempts >= 1 && data.bestAttempts <= 1000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPuzzleProgress(data, userId, puzzleId) {
+      return data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.puzzleId is string && data.puzzleId == puzzleId && isValidId(data.puzzleId) &&
+             data.solved is bool &&
+             data.stars is int && data.stars >= 0 && data.stars <= 3 &&
+             data.attempts is int && data.attempts >= 1 && data.attempts <= 10000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMatchRecord(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             isValidId(data.botId) &&
+             data.botName is string && data.botName.size() >= 1 && data.botName.size() <= 60 &&
+             data.botRating is int && data.botRating >= 100 && data.botRating <= 3000 &&
+             data.playerColor is string && data.playerColor in ['WHITE', 'BLACK'] &&
+             data.outcome is string && data.outcome in ['WIN', 'LOSS', 'DRAW'] &&
+             data.moveCount is int && data.moveCount >= 0 && data.moveCount <= 500 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidDailyCompletion(data, userId, dateKey) {
+      return data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.dateKey is string && data.dateKey == dateKey && isValidId(data.dateKey) &&
+             isValidId(data.scenarioId) &&
+             data.level is int && data.level >= 1 && data.level <= 5 &&
+             data.movesRequired is int && data.movesRequired >= 1 && data.movesRequired <= 5 &&
+             data.stars is int && data.stars >= 1 && data.stars <= 3 &&
+             data.solved is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidGateProgress(data, userId, gateId) {
+      return data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.gateId is string && data.gateId == gateId && isValidId(data.gateId) &&
+             data.level is int && data.level >= 1 && data.level <= 5 &&
+             data.passed is bool &&
+             isValidId(data.botId) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'xp', 'streakDays',
+                         'puzzlesSolved', 'lessonsCompleted', 'aiWins', 'aiGamesPlayed',
+                         'currentTier', 'boardTheme', 'soundHintsEnabled',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'xp', 'streakDays',
+                         'puzzlesSolved', 'lessonsCompleted', 'aiWins', 'aiGamesPlayed',
+                         'currentTier', 'boardTheme', 'soundHintsEnabled',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'xp', 'streakDays',
+                         'puzzlesSolved', 'lessonsCompleted', 'aiWins', 'aiGamesPlayed',
+                         'currentTier', 'boardTheme', 'soundHintsEnabled', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Subcollection: Lesson Progress
+      match /lessonProgress/{lessonId} {
+        allow get: if isOwner(userId) && isValidId(lessonId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(lessonId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'lessonId', 'stars', 'completed', 'bestAttempts',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'lessonId', 'stars', 'completed', 'bestAttempts',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidLessonProgress(incoming(), userId, lessonId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(lessonId) &&
+                         isValidLessonProgress(incoming(), userId, lessonId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().lessonId == existing().lessonId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'stars', 'completed', 'bestAttempts', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(lessonId);
+      }
+
+      // Subcollection: Puzzle Progress
+      match /puzzleProgress/{puzzleId} {
+        allow get: if isOwner(userId) && isValidId(puzzleId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(puzzleId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'puzzleId', 'solved', 'stars', 'attempts',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'puzzleId', 'solved', 'stars', 'attempts',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidPuzzleProgress(incoming(), userId, puzzleId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(puzzleId) &&
+                         isValidPuzzleProgress(incoming(), userId, puzzleId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().puzzleId == existing().puzzleId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'solved', 'stars', 'attempts', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(puzzleId);
+      }
+
+      // Subcollection: AI Match History (immutable append-only records)
+      match /matchHistory/{matchId} {
+        allow get: if isOwner(userId) && isValidId(matchId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(matchId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'botId', 'botName', 'botRating',
+                           'playerColor', 'outcome', 'moveCount', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'botId', 'botName', 'botRating',
+                           'playerColor', 'outcome', 'moveCount', 'createdAt'
+                         ]) &&
+                         isValidMatchRecord(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(matchId);
+      }
+
+      // Subcollection: Daily Scenario Challenge Completions
+      match /dailyCompletions/{dateKey} {
+        allow get: if isOwner(userId) && isValidId(dateKey);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(dateKey) &&
+                         incoming().keys().hasAll([
+                           'userId', 'dateKey', 'scenarioId', 'level', 'movesRequired',
+                           'stars', 'solved', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'dateKey', 'scenarioId', 'level', 'movesRequired',
+                           'stars', 'solved', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidDailyCompletion(incoming(), userId, dateKey);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(dateKey) &&
+                         isValidDailyCompletion(incoming(), userId, dateKey) &&
+                         incoming().userId == existing().userId &&
+                         incoming().dateKey == existing().dateKey &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'scenarioId', 'level', 'movesRequired', 'stars', 'solved', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(dateKey);
+      }
+
+      // Subcollection: Level Advancement AI Graduation Matches
+      match /gateProgress/{gateId} {
+        allow get: if isOwner(userId) && isValidId(gateId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(gateId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'gateId', 'level', 'passed', 'botId',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'gateId', 'level', 'passed', 'botId',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidGateProgress(incoming(), userId, gateId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(gateId) &&
+                         isValidGateProgress(incoming(), userId, gateId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().gateId == existing().gateId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'passed', 'botId', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(gateId);
+      }
+    }
+  }
+}
