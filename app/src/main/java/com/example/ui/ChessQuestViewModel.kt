@@ -5,16 +5,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.chess.ChessBot
 import com.example.chess.PieceColor
-import com.example.data.firebase.BoardThemeOption
-import com.example.data.firebase.ChessRepository
-import com.example.data.firebase.DailyCompletion
-import com.example.data.firebase.GateProgress
-import com.example.data.firebase.LessonProgress
-import com.example.data.firebase.MatchOutcome
-import com.example.data.firebase.MatchRecord
-import com.example.data.firebase.PuzzleProgress
-import com.example.data.firebase.UserProfile
-import com.google.firebase.firestore.FirebaseFirestoreException
+import com.example.data.local.BoardThemeOption
+import com.example.data.local.DailyCompletion
+import com.example.data.local.GateProgress
+import com.example.data.local.LessonProgress
+import com.example.data.local.MatchOutcome
+import com.example.data.local.MatchRecord
+import com.example.data.local.OfflineChessRepository
+import com.example.data.local.PuzzleProgress
+import com.example.data.local.UserProfile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -32,9 +31,7 @@ sealed interface UiState<out T> {
 }
 
 class ChessQuestViewModel(
-    private val repository: ChessRepository,
-    private val currentUserId: String,
-    initialDisplayName: String?
+    private val repository: OfflineChessRepository
 ) : ViewModel() {
 
     private val _statusBanner = MutableStateFlow<String?>(null)
@@ -42,23 +39,19 @@ class ChessQuestViewModel(
 
     init {
         viewModelScope.launch {
-            val result = repository.ensureUserProfile(initialDisplayName)
-            result.onFailure { err ->
-                _statusBanner.value = err.localizedMessage ?: "Could not sync profile."
-            }
+            repository.ensureUserProfile()
+                .onFailure { err ->
+                    _statusBanner.value = err.localizedMessage ?: "Could not initialize local profile."
+                }
         }
     }
 
-    val profileState: StateFlow<UiState<UserProfile?>> = repository.observeProfile(currentUserId)
+    val profileState: StateFlow<UiState<UserProfile?>> = repository.observeProfile()
         .map<UserProfile?, UiState<UserProfile?>> { UiState.Success(it) }
         .catch { error ->
-            val firestoreError = generateSequence(error) { it.cause }
-                .filterIsInstance<FirebaseFirestoreException>()
-                .firstOrNull()
-            if (firestoreError == null && error is CancellationException) throw error
-            val root = firestoreError ?: error
-            Log.w(TAG, "Error observing profile", root)
-            emit(UiState.Error(root.localizedMessage ?: "Failed to load profile"))
+            if (error is CancellationException) throw error
+            Log.w(TAG, "Error observing profile", error)
+            emit(UiState.Error(error.localizedMessage ?: "Failed to load profile"))
         }
         .stateIn(
             scope = viewModelScope,
@@ -67,18 +60,14 @@ class ChessQuestViewModel(
         )
 
     val lessonProgressState: StateFlow<UiState<Map<String, LessonProgress>>> =
-        repository.observeLessonProgress(currentUserId)
+        repository.observeLessonProgress()
             .map<List<LessonProgress>, UiState<Map<String, LessonProgress>>> { list ->
                 UiState.Success(list.associateBy { it.lessonId })
             }
             .catch { error ->
-                val firestoreError = generateSequence(error) { it.cause }
-                    .filterIsInstance<FirebaseFirestoreException>()
-                    .firstOrNull()
-                if (firestoreError == null && error is CancellationException) throw error
-                val root = firestoreError ?: error
-                Log.w(TAG, "Error observing lesson progress", root)
-                emit(UiState.Error(root.localizedMessage ?: "Failed to load lessons"))
+                if (error is CancellationException) throw error
+                Log.w(TAG, "Error observing lesson progress", error)
+                emit(UiState.Error(error.localizedMessage ?: "Failed to load lessons"))
             }
             .stateIn(
                 scope = viewModelScope,
@@ -87,18 +76,14 @@ class ChessQuestViewModel(
             )
 
     val puzzleProgressState: StateFlow<UiState<Map<String, PuzzleProgress>>> =
-        repository.observePuzzleProgress(currentUserId)
+        repository.observePuzzleProgress()
             .map<List<PuzzleProgress>, UiState<Map<String, PuzzleProgress>>> { list ->
                 UiState.Success(list.associateBy { it.puzzleId })
             }
             .catch { error ->
-                val firestoreError = generateSequence(error) { it.cause }
-                    .filterIsInstance<FirebaseFirestoreException>()
-                    .firstOrNull()
-                if (firestoreError == null && error is CancellationException) throw error
-                val root = firestoreError ?: error
-                Log.w(TAG, "Error observing puzzle progress", root)
-                emit(UiState.Error(root.localizedMessage ?: "Failed to load puzzles"))
+                if (error is CancellationException) throw error
+                Log.w(TAG, "Error observing puzzle progress", error)
+                emit(UiState.Error(error.localizedMessage ?: "Failed to load puzzles"))
             }
             .stateIn(
                 scope = viewModelScope,
@@ -107,16 +92,12 @@ class ChessQuestViewModel(
             )
 
     val matchHistoryState: StateFlow<UiState<List<MatchRecord>>> =
-        repository.observeMatchHistory(currentUserId)
+        repository.observeMatchHistory()
             .map<List<MatchRecord>, UiState<List<MatchRecord>>> { UiState.Success(it) }
             .catch { error ->
-                val firestoreError = generateSequence(error) { it.cause }
-                    .filterIsInstance<FirebaseFirestoreException>()
-                    .firstOrNull()
-                if (firestoreError == null && error is CancellationException) throw error
-                val root = firestoreError ?: error
-                Log.w(TAG, "Error observing match history", root)
-                emit(UiState.Error(root.localizedMessage ?: "Failed to load match history"))
+                if (error is CancellationException) throw error
+                Log.w(TAG, "Error observing match history", error)
+                emit(UiState.Error(error.localizedMessage ?: "Failed to load match history"))
             }
             .stateIn(
                 scope = viewModelScope,
@@ -125,18 +106,14 @@ class ChessQuestViewModel(
             )
 
     val dailyCompletionsState: StateFlow<UiState<Map<String, DailyCompletion>>> =
-        repository.observeDailyCompletions(currentUserId)
+        repository.observeDailyCompletions()
             .map<List<DailyCompletion>, UiState<Map<String, DailyCompletion>>> { list ->
                 UiState.Success(list.associateBy { it.dateKey })
             }
             .catch { error ->
-                val firestoreError = generateSequence(error) { it.cause }
-                    .filterIsInstance<FirebaseFirestoreException>()
-                    .firstOrNull()
-                if (firestoreError == null && error is CancellationException) throw error
-                val root = firestoreError ?: error
-                Log.w(TAG, "Error observing daily completions", root)
-                emit(UiState.Error(root.localizedMessage ?: "Failed to load daily challenges"))
+                if (error is CancellationException) throw error
+                Log.w(TAG, "Error observing daily completions", error)
+                emit(UiState.Error(error.localizedMessage ?: "Failed to load daily challenges"))
             }
             .stateIn(
                 scope = viewModelScope,
@@ -145,18 +122,14 @@ class ChessQuestViewModel(
             )
 
     val gateProgressState: StateFlow<UiState<Map<String, GateProgress>>> =
-        repository.observeGateProgress(currentUserId)
+        repository.observeGateProgress()
             .map<List<GateProgress>, UiState<Map<String, GateProgress>>> { list ->
                 UiState.Success(list.associateBy { it.gateId })
             }
             .catch { error ->
-                val firestoreError = generateSequence(error) { it.cause }
-                    .filterIsInstance<FirebaseFirestoreException>()
-                    .firstOrNull()
-                if (firestoreError == null && error is CancellationException) throw error
-                val root = firestoreError ?: error
-                Log.w(TAG, "Error observing gate progress", root)
-                emit(UiState.Error(root.localizedMessage ?: "Failed to load level gates"))
+                if (error is CancellationException) throw error
+                Log.w(TAG, "Error observing gate progress", error)
+                emit(UiState.Error(error.localizedMessage ?: "Failed to load level gates"))
             }
             .stateIn(
                 scope = viewModelScope,
@@ -211,6 +184,15 @@ class ChessQuestViewModel(
             repository.updateSoundHints(enabled)
                 .onFailure { err ->
                     _statusBanner.value = err.localizedMessage ?: "Could not update hints setting"
+                }
+        }
+    }
+
+    fun updateDisplayName(name: String) {
+        viewModelScope.launch {
+            repository.updateDisplayName(name)
+                .onFailure { err ->
+                    _statusBanner.value = err.localizedMessage ?: "Could not update player name"
                 }
         }
     }

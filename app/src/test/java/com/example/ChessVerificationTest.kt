@@ -15,8 +15,8 @@ import com.example.data.LevelGateMatches
 import com.example.data.ProgressionRules
 import com.example.data.SkillTier
 import com.example.data.StepChallengeType
-import com.example.data.firebase.GateProgress
-import com.example.data.firebase.LessonProgress
+import com.example.data.local.GateProgress
+import com.example.data.local.LessonProgress
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -164,5 +164,21 @@ class ChessVerificationTest {
         // Bot AI chooses a valid move
         val botMove = ChessAi.chooseBotMove(ChessPosition.starting(), ChessBots.allBots.first())
         assertNotNull(botMove)
+    }
+
+    @Test
+    fun practicePresetsHaveValidLegalBoards() {
+        for (preset in com.example.ui.practice.PracticePresets.all) {
+            val pos = ChessPosition.fromFen(preset.fen)
+            assertEquals(
+                "Preset ${preset.id} should be IN_PROGRESS",
+                GameStatus.IN_PROGRESS,
+                ChessEngine.evaluateStatus(pos)
+            )
+            assertTrue(
+                "Preset ${preset.id} should have legal moves",
+                ChessEngine.allLegalMoves(pos).isNotEmpty()
+            )
+        }
     }
 }

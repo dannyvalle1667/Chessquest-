@@ -2,7 +2,6 @@ package com.example.ui.learn
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,7 +51,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -65,7 +63,8 @@ import com.example.chess.PieceType
 import com.example.chess.Square
 import com.example.data.ChessLesson
 import com.example.data.StepChallengeType
-import com.example.data.firebase.BoardThemeOption
+import com.example.data.local.BoardThemeOption
+import com.example.ui.components.AsyncDrawableImage
 import com.example.ui.components.ChessBoardView
 import com.example.ui.components.PromotionPickerDialog
 
@@ -201,10 +200,11 @@ fun LessonPlayerScreen(
                         verticalAlignment = Alignment.Top,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.img_coach_knight),
+                        AsyncDrawableImage(
+                            resId = R.drawable.img_coach_knight,
                             contentDescription = "Coach Knight",
                             contentScale = ContentScale.Crop,
+                            placeholderColor = MaterialTheme.colorScheme.tertiaryContainer,
                             modifier = Modifier
                                 .size(50.dp)
                                 .clip(CircleShape)
@@ -403,8 +403,8 @@ private fun LessonCelebrationView(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Image(
-            painter = painterResource(id = R.drawable.img_victory_trophy),
+        AsyncDrawableImage(
+            resId = R.drawable.img_victory_trophy,
             contentDescription = "Victory trophy",
             contentScale = ContentScale.Crop,
             modifier = Modifier

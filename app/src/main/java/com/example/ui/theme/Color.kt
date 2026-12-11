@@ -1,7 +1,7 @@
 package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
-import com.example.data.firebase.BoardThemeOption
+import com.example.data.local.BoardThemeOption
 
 // ChessQuest Storybook Kingdom Palette
 val ParchmentCream = Color(0xFFFFF9F0)

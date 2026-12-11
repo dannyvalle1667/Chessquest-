@@ -2,8 +2,8 @@ package com.example.data
 
 import com.example.chess.ChessBot
 import com.example.chess.ChessBots
-import com.example.data.firebase.GateProgress
-import com.example.data.firebase.LessonProgress
+import com.example.data.local.GateProgress
+import com.example.data.local.LessonProgress
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale

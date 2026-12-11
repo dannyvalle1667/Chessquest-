@@ -2,7 +2,6 @@ package com.example.ui.play
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -60,7 +59,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
@@ -76,8 +74,9 @@ import com.example.chess.PieceColor
 import com.example.chess.PieceType
 import com.example.chess.Square
 import com.example.data.LevelGateMatch
-import com.example.data.firebase.BoardThemeOption
-import com.example.data.firebase.MatchOutcome
+import com.example.data.local.BoardThemeOption
+import com.example.data.local.MatchOutcome
+import com.example.ui.components.AsyncDrawableImage
 import com.example.ui.components.ChessBoardView
 import com.example.ui.components.ChessPieceGraphic
 import com.example.ui.components.PromotionPickerDialog
@@ -137,6 +136,51 @@ fun GateAiMatchScreen(
                 }
                 onMatchFinished(finishedBot, color, outcome, moveCount, xp)
             },
+            onExitMatch = onBack,
+            modifier = Modifier.padding(innerPadding)
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun QuickAiMatchScreen(
+    bot: ChessBot,
+    playerColor: PieceColor,
+    boardTheme: BoardThemeOption,
+    showLegalMoveHints: Boolean,
+    onMatchFinished: (bot: ChessBot, playerColor: PieceColor, outcome: MatchOutcome, moveCount: Int, xpReward: Int) -> Unit,
+    onBack: () -> Unit
+) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Column {
+                        Text("Quick Game vs. ${bot.name}", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = "Rating ${bot.rating} • Playing as ${playerColor.name.lowercase().replaceFirstChar { it.uppercase() }}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                },
+                navigationIcon = {
+                    IconButton(onClick = onBack, modifier = Modifier.testTag("quick_ai_match_back_button")) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+            )
+        }
+    ) { innerPadding ->
+        ActiveAiMatchView(
+            bot = bot,
+            playerColor = playerColor,
+            boardTheme = boardTheme,
+            showLegalMoveHints = showLegalMoveHints,
+            gateMatch = null,
+            onMatchFinished = onMatchFinished,
             onExitMatch = onBack,
             modifier = Modifier.padding(innerPadding)
         )
@@ -568,8 +612,8 @@ private fun ActiveAiMatchView(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Image(
-                    painter = painterResource(id = R.drawable.img_coach_knight),
+                AsyncDrawableImage(
+                    resId = R.drawable.img_coach_knight,
                     contentDescription = "Coach Knight",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.size(34.dp).clip(CircleShape)

@@ -1,7 +1,6 @@
 package com.example.ui.learn
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,7 +45,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
@@ -59,10 +57,11 @@ import com.example.data.LevelGateMatch
 import com.example.data.LevelGateMatches
 import com.example.data.ProgressionRules
 import com.example.data.SkillTier
-import com.example.data.firebase.DailyCompletion
-import com.example.data.firebase.GateProgress
-import com.example.data.firebase.LessonProgress
-import com.example.data.firebase.UserProfile
+import com.example.data.local.DailyCompletion
+import com.example.data.local.GateProgress
+import com.example.data.local.LessonProgress
+import com.example.data.local.UserProfile
+import com.example.ui.components.AsyncDrawableImage
 import com.example.ui.components.ChessPieceGraphic
 import com.example.ui.components.DailyChallengeBannerCard
 
@@ -113,10 +112,11 @@ fun LearnScreen(
                 modifier = Modifier.fillMaxWidth().widthIn(max = 640.dp)
             ) {
                 Box(modifier = Modifier.fillMaxWidth().height(155.dp)) {
-                    Image(
-                        painter = painterResource(id = R.drawable.img_hero_kingdom),
+                    AsyncDrawableImage(
+                        resId = R.drawable.img_hero_kingdom,
                         contentDescription = "ChessQuest learning kingdom",
                         contentScale = ContentScale.Crop,
+                        placeholderColor = Color(0xFF142A4C),
                         modifier = Modifier.fillMaxSize()
                     )
                     Box(
@@ -276,10 +276,11 @@ fun LearnScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.img_coach_knight),
+                    AsyncDrawableImage(
+                        resId = R.drawable.img_coach_knight,
                         contentDescription = "Coach Knight",
                         contentScale = ContentScale.Crop,
+                        placeholderColor = MaterialTheme.colorScheme.tertiaryContainer,
                         modifier = Modifier
                             .size(58.dp)
                             .clip(CircleShape)

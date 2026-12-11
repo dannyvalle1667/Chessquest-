@@ -2,7 +2,6 @@ package com.example.ui.puzzles
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -48,7 +47,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
@@ -60,7 +58,8 @@ import com.example.chess.PieceColor
 import com.example.chess.Square
 import com.example.data.ChessPuzzle
 import com.example.data.ChessPuzzles
-import com.example.data.firebase.BoardThemeOption
+import com.example.data.local.BoardThemeOption
+import com.example.ui.components.AsyncDrawableImage
 import com.example.ui.components.ChessBoardView
 import com.example.ui.components.PromotionPickerDialog
 import kotlinx.coroutines.delay
@@ -301,8 +300,8 @@ fun PuzzleSolveScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.img_victory_trophy),
+                        AsyncDrawableImage(
+                            resId = R.drawable.img_victory_trophy,
                             contentDescription = "Puzzle Trophy",
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.size(64.dp).clip(RoundedCornerShape(14.dp))

@@ -42,7 +42,7 @@ import com.example.chess.ChessPosition
 import com.example.chess.PieceColor
 import com.example.chess.PieceType
 import com.example.chess.Square
-import com.example.data.firebase.BoardThemeOption
+import com.example.data.local.BoardThemeOption
 import com.example.ui.theme.toPalette
 
 @Composable

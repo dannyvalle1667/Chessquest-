@@ -45,10 +45,10 @@ import com.example.data.ChessPuzzle
 import com.example.data.ChessPuzzles
 import com.example.data.DailyScenario
 import com.example.data.PuzzleDifficulty
-import com.example.data.firebase.DailyCompletion
-import com.example.data.firebase.GateProgress
-import com.example.data.firebase.LessonProgress
-import com.example.data.firebase.PuzzleProgress
+import com.example.data.local.DailyCompletion
+import com.example.data.local.GateProgress
+import com.example.data.local.LessonProgress
+import com.example.data.local.PuzzleProgress
 import com.example.ui.components.DailyChallengeBannerCard
 
 @Composable

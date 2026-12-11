@@ -38,9 +38,9 @@ import androidx.compose.ui.unit.dp
 import com.example.data.DailyScenario
 import com.example.data.DailyScenarios
 import com.example.data.ProgressionRules
-import com.example.data.firebase.DailyCompletion
-import com.example.data.firebase.GateProgress
-import com.example.data.firebase.LessonProgress
+import com.example.data.local.DailyCompletion
+import com.example.data.local.GateProgress
+import com.example.data.local.LessonProgress
 
 @Composable
 fun DailyChallengeBannerCard(

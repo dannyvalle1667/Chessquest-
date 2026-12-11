@@ -1,11 +1,8 @@
-package com.example.data.firebase
+package com.example.data.local
 
-import androidx.annotation.Keep
+import androidx.room.Entity
+import androidx.room.PrimaryKey
 import com.example.data.SkillTier
-import com.google.firebase.Timestamp
-import com.google.firebase.firestore.DocumentId
-import com.google.firebase.firestore.IgnoreExtraProperties
-import com.google.firebase.firestore.ServerTimestamp
 
 enum class BoardThemeOption(val displayName: String) {
     WOOD("Classic Wood"),
@@ -30,11 +27,9 @@ enum class MatchOutcome(val label: String) {
     }
 }
 
-@Keep
-@IgnoreExtraProperties
+@Entity(tableName = "user_profile")
 data class UserProfile(
-    @DocumentId val id: String = "",
-    val userId: String = "",
+    @PrimaryKey val id: Int = 1,
     val displayName: String = "Chess Explorer",
     val xp: Long = 0L,
     val streakDays: Long = 1L,
@@ -45,8 +40,7 @@ data class UserProfile(
     val currentTier: String = SkillTier.NOVICE.name,
     val boardTheme: String = BoardThemeOption.WOOD.name,
     val soundHintsEnabled: Boolean = true,
-    @ServerTimestamp val createdAt: Timestamp? = null,
-    @ServerTimestamp val updatedAt: Timestamp? = null
+    val updatedAtMillis: Long = System.currentTimeMillis()
 ) {
     fun resolvedTier(): SkillTier =
         SkillTier.entries.firstOrNull { it.name == currentTier } ?: SkillTier.NOVICE
@@ -55,73 +49,54 @@ data class UserProfile(
         BoardThemeOption.fromRaw(boardTheme)
 }
 
-@Keep
-@IgnoreExtraProperties
+@Entity(tableName = "lesson_progress")
 data class LessonProgress(
-    @DocumentId val id: String = "",
-    val userId: String = "",
-    val lessonId: String = "",
+    @PrimaryKey val lessonId: String,
     val stars: Long = 0L,
     val completed: Boolean = false,
     val bestAttempts: Long = 1L,
-    @ServerTimestamp val createdAt: Timestamp? = null,
-    @ServerTimestamp val updatedAt: Timestamp? = null
+    val updatedAtMillis: Long = System.currentTimeMillis()
 )
 
-@Keep
-@IgnoreExtraProperties
+@Entity(tableName = "puzzle_progress")
 data class PuzzleProgress(
-    @DocumentId val id: String = "",
-    val userId: String = "",
-    val puzzleId: String = "",
+    @PrimaryKey val puzzleId: String,
     val solved: Boolean = false,
     val stars: Long = 0L,
     val attempts: Long = 1L,
-    @ServerTimestamp val createdAt: Timestamp? = null,
-    @ServerTimestamp val updatedAt: Timestamp? = null
+    val updatedAtMillis: Long = System.currentTimeMillis()
 )
 
-@Keep
-@IgnoreExtraProperties
+@Entity(tableName = "match_history")
 data class MatchRecord(
-    @DocumentId val id: String = "",
-    val userId: String = "",
-    val botId: String = "",
-    val botName: String = "",
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val botId: String,
+    val botName: String,
     val botRating: Long = 400L,
     val playerColor: String = "WHITE",
     val outcome: String = MatchOutcome.DRAW.name,
     val moveCount: Long = 0L,
-    @ServerTimestamp val createdAt: Timestamp? = null
+    val createdAtMillis: Long = System.currentTimeMillis()
 ) {
     fun resolvedOutcome(): MatchOutcome = MatchOutcome.fromRaw(outcome)
 }
 
-@Keep
-@IgnoreExtraProperties
+@Entity(tableName = "daily_completions")
 data class DailyCompletion(
-    @DocumentId val id: String = "",
-    val userId: String = "",
-    val dateKey: String = "",
-    val scenarioId: String = "",
+    @PrimaryKey val dateKey: String,
+    val scenarioId: String,
     val level: Long = 1L,
     val movesRequired: Long = 1L,
     val stars: Long = 3L,
     val solved: Boolean = false,
-    @ServerTimestamp val createdAt: Timestamp? = null,
-    @ServerTimestamp val updatedAt: Timestamp? = null
+    val updatedAtMillis: Long = System.currentTimeMillis()
 )
 
-@Keep
-@IgnoreExtraProperties
+@Entity(tableName = "gate_progress")
 data class GateProgress(
-    @DocumentId val id: String = "",
-    val userId: String = "",
-    val gateId: String = "",
+    @PrimaryKey val gateId: String,
     val level: Long = 1L,
     val passed: Boolean = false,
     val botId: String = "",
-    @ServerTimestamp val createdAt: Timestamp? = null,
-    @ServerTimestamp val updatedAt: Timestamp? = null
+    val updatedAtMillis: Long = System.currentTimeMillis()
 )
-
